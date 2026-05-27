@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12 Principles of Animation — LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        * { box-sizing: border-box; }
+        body { font-family: 'Sora', sans-serif; user-select: none; background: #0f1117; color: #e2e8f0; }
+
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        /* ── SIDEBAR ── */
+        .principle-item { border-left: 3px solid transparent; transition: all 0.2s; }
+        .principle-item.active { border-left-color: #6366f1; background: #1e2030; }
+        .principle-item:hover:not(.active) { background: #161b27; }
+
+        /* ── ACCORDION DROPDOWN ── */
+        .acc-header { cursor: pointer; transition: background 0.2s; }
+        .acc-header:hover { background: #252b3b; }
+        .acc-body { max-height: 0; overflow: hidden; transition: max-height 0.35s ease, opacity 0.3s; opacity: 0; }
+        .acc-body.open { max-height: 2000px; opacity: 1; }
+        .acc-icon { transition: transform 0.3s; }
+        .acc-header.open .acc-icon { transform: rotate(180deg); }
+
+        /* ── LAB CANVAS ── */
+        .lab-canvas-bg {
+            background-image: radial-gradient(circle at 2px 2px, #1e2a3a 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+
+        /* ── TABS ── */
+        .mode-tab { transition: all 0.2s; border-bottom: 2px solid transparent; }
+        .mode-tab.active { border-bottom-color: #6366f1; color: #818cf8; }
+
+        /* ── PROGRESS ── */
+        .prog-bar-fill { transition: width 0.5s ease; }
+
+        /* ── WIN OVERLAY ── */
+        @keyframes floatUp { 0%{transform:translateY(20px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+        .win-anim { animation: floatUp 0.4s ease forwards; }
+
+        /* ── QUIZ ── */
+        .quiz-opt { cursor: pointer; border: 1.5px solid #2d3748; transition: all 0.15s; }
+        .quiz-opt:hover:not(.answered) { border-color: #6366f1; background: #1e2035; }
+        .quiz-opt.correct { border-color: #22c55e; background: #052e16; color: #86efac; }
+        .quiz-opt.wrong { border-color: #ef4444; background: #2d0a0a; color: #fca5a5; }
+
+        /* ── LEVEL MECHANICS (from original) ── */
+        #l1-actor { transition: transform 0.1s ease-out; cursor: grab; }
+        #l1-actor:active { cursor: grabbing; }
+        #l2-charge-bar { transition: width 0.1s; }
+        #l3-spotlight { pointer-events: none; }
+        .l4-keyframe { cursor: pointer; transition: transform 0.1s; }
+        .l4-keyframe:hover { transform: scale(1.1); }
+        #l10-jaw { cursor: grab; }
+        #l10-jaw:active { cursor: grabbing; }
+        #l11-cube-container { perspective: 800px; cursor: move; }
+        #l11-cube { transform-style: preserve-3d; transition: transform 0.1s; }
+        .cube-face { position: absolute; width: 100%; height: 100%; border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; opacity: 0.9; }
+        .face-front  { transform: translateZ(50px); background: #6366f1; }
+        .face-back   { transform: rotateY(180deg) translateZ(50px); background: #4f46e5; }
+        .face-right  { transform: rotateY(90deg) translateZ(50px); background: #818cf8; }
+        .face-left   { transform: rotateY(-90deg) translateZ(50px); background: #3730a3; }
+        .face-top    { transform: rotateX(90deg) translateZ(50px); background: #a5b4fc; }
+        .face-bottom { transform: rotateX(-90deg) translateZ(50px); background: #312e81; }
+
+        /* ── SANDBOX ── */
+        .code-block { cursor: grab; user-select: none; transition: transform 0.1s, opacity 0.1s; }
+        .code-block:hover { transform: scale(1.02); }
+        .code-block:active { cursor: grabbing; }
+        .dropped-block { cursor: pointer; animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+        .block-notch { width: 28px; height: 8px; background-color: rgba(0,0,0,0.2); border-radius: 0 0 4px 4px; margin-left: 14px; }
+        .block-tab { width: 28px; height: 8px; margin-left: 14px; margin-top: -8px; border-radius: 4px 4px 0 0; position: relative; z-index: 10; }
+        #studio-actor { transition: all 0.1s; transform-origin: bottom center; }
+
+        /* ── BADGE ── */
+        .badge-earned { animation: badgePop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes badgePop { 0%{transform:scale(0) rotate(-10deg)} 80%{transform:scale(1.15) rotate(2deg)} 100%{transform:scale(1) rotate(0)} }
+
+        /* ── HEADER GLOW ── */
+        .logo-glow { box-shadow: 0 0 20px rgba(99,102,241,0.4); }
+
+        /* ── RANGE SLIDER CUSTOM ── */
+        input[type=range] { accent-color: #6366f1; }
+        input[type=checkbox] { accent-color: #6366f1; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+<!-- ════════════════════════════════════════════
+     HEADER / TOP NAV
+════════════════════════════════════════════ -->
+<header class="bg-[#080b12] border-b border-slate-800 px-4 py-2.5 flex items-center justify-between z-50 shrink-0">
+    <div class="flex items-center gap-3">
+        <div class="logo-glow bg-indigo-600 font-black rounded-lg px-2.5 py-1 text-lg font-['JetBrains_Mono']">12</div>
+        <div>
+            <h1 class="text-sm font-bold text-white leading-tight">Principles of Animation</h1>
+            <p class="text-[9px] text-slate-500 uppercase tracking-widest">Interactive Learning System · LSPU</p>
+        </div>
+    </div>
+
+    <!-- Mode tabs -->
+    <div class="flex items-center gap-1 bg-[#0d1120] border border-slate-800 rounded-lg p-1">
+        <button onclick="switchMode('lms')" id="tab-lms" class="mode-tab active px-3 py-1.5 rounded text-xs font-semibold text-slate-300 transition">📚 Training Lab</button>
+        <button onclick="switchMode('studio')" id="tab-studio" class="mode-tab px-3 py-1.5 rounded text-xs font-semibold text-slate-400 transition">🎬 Sandbox Studio</button>
+    </div>
+
+    <!-- Overall progress -->
+    <div class="flex items-center gap-3">
+        <div class="text-right">
+            <div class="text-[10px] text-slate-500 uppercase tracking-wider">Progress</div>
+            <div class="text-xs font-bold text-indigo-400"><span id="hdr-progress">0</span>/12 Mastered</div>
+        </div>
+        <div class="w-20 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hdr-prog-bar" class="prog-bar-fill h-full bg-indigo-500 rounded-full" style="width:0%"></div>
+        </div>
+    </div>
+</header>
+
+<!-- ════════════════════════════════════════════
+     MODE 1: LMS — Training Lab
+════════════════════════════════════════════ -->
+<div id="mode-lms" class="flex-1 flex overflow-hidden">
+
+    <!-- ── SIDEBAR: 12 Principles List ── -->
+    <aside class="w-64 bg-[#0d1120] border-r border-slate-800 flex flex-col shrink-0 overflow-hidden">
+        <div class="p-3 border-b border-slate-800">
+            <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">The 12 Principles</div>
+            <!-- Mastery bar -->
+            <div class="flex items-center gap-2">
+                <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="sidebar-prog" class="prog-bar-fill h-full bg-indigo-500 rounded-full" style="width:0%"></div>
+                </div>
+                <span id="sidebar-count" class="text-[10px] text-slate-400 font-mono">0/12</span>
+            </div>
+        </div>
+        <div id="principle-list" class="flex-1 overflow-y-auto py-1"></div>
+    </aside>
+
+    <!-- ── MAIN CONTENT AREA ── -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- Principle Header -->
+        <div class="bg-[#0d1120] border-b border-slate-800 px-6 py-4 shrink-0">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="pcp-num" class="text-[10px] font-mono bg-indigo-900 text-indigo-300 px-2 py-0.5 rounded">PRINCIPLE 1</span>
+                        <span id="pcp-badge" class="text-[10px] font-mono bg-slate-800 text-slate-400 px-2 py-0.5 rounded hidden">✓ Mastered</span>
+                    </div>
+                    <h2 id="pcp-title" class="text-xl font-bold text-white"></h2>
+                    <p id="pcp-tagline" class="text-sm text-slate-400 mt-0.5"></p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="prevPrinciple()" class="text-slate-500 hover:text-slate-300 px-2 py-1 rounded border border-slate-700 text-sm transition">← Prev</button>
+                    <button onclick="nextPrinciple()" class="text-slate-500 hover:text-white px-3 py-1 rounded border border-slate-700 text-sm transition">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Content with Accordions -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-3">
+
+            <!-- ACCORDION 1: Overview / Self-Learning Module -->
+            <div class="rounded-xl border border-slate-800 overflow-hidden">
+                <div class="acc-header open flex items-center justify-between px-4 py-3 bg-[#111827]" onclick="toggleAcc(this)">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-lg bg-blue-900 flex items-center justify-center text-blue-400 text-sm">📖</div>
+                        <span class="font-semibold text-sm text-white">Self-Learning Module</span>
+                        <span class="text-[10px] bg-blue-900/50 text-blue-400 px-2 py-0.5 rounded font-mono">READ FIRST</span>
+                    </div>
+                    <svg class="acc-icon w-4 h-4 text-slate-500 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+                <div class="acc-body open bg-[#0a0f1e]">
+                    <div class="p-5 space-y-4">
+                        <div id="slm-content" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCORDION 2: Interactive Game / Lab -->
+            <div class="rounded-xl border border-slate-800 overflow-hidden">
+                <div class="acc-header flex items-center justify-between px-4 py-3 bg-[#111827]" onclick="toggleAcc(this)">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-lg bg-purple-900 flex items-center justify-center text-purple-400 text-sm">🎮</div>
+                        <span class="font-semibold text-sm text-white">Interactive Lab</span>
+                        <span class="text-[10px] bg-purple-900/50 text-purple-400 px-2 py-0.5 rounded font-mono">HANDS-ON GAME</span>
+                    </div>
+                    <svg class="acc-icon w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+                <div class="acc-body bg-[#0a0f1e]">
+                    <div class="p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <p id="lab-desc" class="text-sm text-slate-400 flex-1 pr-4"></p>
+                            <div id="lab-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400 transition-colors shrink-0">Awaiting Action</div>
+                        </div>
+                        <!-- Lab Canvas -->
+                        <div id="lab-interactive-area" class="lab-canvas-bg relative rounded-xl overflow-hidden flex justify-center items-center" style="height: 320px; border: 1px solid #1e293b;">
+                        </div>
+                        <!-- Win state inside lab -->
+                        <div id="lab-win-overlay" class="hidden mt-4 p-4 rounded-xl border border-green-800 bg-green-950/50 flex items-center justify-between">
+                            <div class="flex items-center gap-3 win-anim">
+                                <span class="text-2xl">🏆</span>
+                                <div>
+                                    <div class="font-bold text-green-400">Principle Mastered!</div>
+                                    <div class="text-xs text-green-600">You've completed this interactive challenge.</div>
+                                </div>
+                            </div>
+                            <button onclick="nextLabLevel()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition">Next Principle →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCORDION 3: Quiz -->
+            <div class="rounded-xl border border-slate-800 overflow-hidden">
+                <div class="acc-header flex items-center justify-between px-4 py-3 bg-[#111827]" onclick="toggleAcc(this)">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-lg bg-amber-900 flex items-center justify-center text-amber-400 text-sm">📝</div>
+                        <span class="font-semibold text-sm text-white">Knowledge Check</span>
+                        <span id="quiz-score-badge" class="text-[10px] bg-slate-800 text-slate-500 px-2 py-0.5 rounded font-mono">NOT TAKEN</span>
+                    </div>
+                    <svg class="acc-icon w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+                <div class="acc-body bg-[#0a0f1e]">
+                    <div class="p-5">
+                        <div id="quiz-content" class="space-y-4"></div>
+                        <button id="quiz-submit-btn" onclick="submitQuiz()" class="mt-4 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold transition w-full hidden">Submit Answers</button>
+                        <div id="quiz-result" class="mt-3 hidden"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MODE 2: Sandbox Studio
+════════════════════════════════════════════ -->
+<div id="mode-studio" class="flex-1 flex flex-col hidden overflow-hidden bg-[#080b12]">
+    <div class="bg-[#0d1120] border-b border-slate-800 p-2 px-4 flex justify-between items-center z-20 shrink-0">
+        <span class="text-xs font-bold text-slate-500">Combine animation blocks to experiment with the principles together.</span>
+        <div class="flex gap-3">
+            <button onclick="studioReset()" class="text-slate-400 font-bold text-sm px-3 py-1.5 hover:bg-slate-800 rounded border border-slate-700 transition">↺ Reset</button>
+            <button id="studio-go-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white w-10 h-10 rounded-full flex justify-center items-center shadow-md transition transform active:scale-95">
+                <svg class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+            </button>
+        </div>
+    </div>
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Palette -->
+        <div class="w-64 bg-[#0d1120] border-r border-slate-800 flex flex-col z-10 shrink-0">
+            <div class="p-3 bg-[#080b12] border-b border-slate-800 text-xs font-bold text-slate-500 uppercase tracking-wider">Block Library</div>
+            <div class="flex-1 overflow-y-auto p-3 space-y-4 pb-16" id="studio-palette">
+                <div>
+                    <h3 class="text-[9px] font-bold text-slate-600 mb-2 border-b border-slate-800 pb-1 uppercase">Timing & Motion</h3>
+                    <div class="code-block bg-blue-700 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="moveLinear"><div class="block-tab bg-blue-800 hidden"></div><div class="p-2 font-bold text-xs">Linear Move Right</div><div class="block-notch"></div></div>
+                    <div class="code-block bg-blue-800 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="moveEase"><div class="block-tab bg-blue-900 hidden"></div><div class="p-2 font-bold text-xs">Ease In/Out Move</div><div class="block-notch"></div></div>
+                </div>
+                <div>
+                    <h3 class="text-[9px] font-bold text-slate-600 mb-2 border-b border-slate-800 pb-1 uppercase">Anticipate & Follow</h3>
+                    <div class="code-block bg-emerald-700 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="windUp"><div class="block-tab bg-emerald-800 hidden"></div><div class="p-2 font-bold text-xs">Wind Up (Anticipate)</div><div class="block-notch"></div></div>
+                    <div class="code-block bg-emerald-800 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="wobbleStop"><div class="block-tab bg-emerald-900 hidden"></div><div class="p-2 font-bold text-xs">Follow Through Wobble</div><div class="block-notch"></div></div>
+                </div>
+                <div>
+                    <h3 class="text-[9px] font-bold text-slate-600 mb-2 border-b border-slate-800 pb-1 uppercase">Squash, Stretch & Arcs</h3>
+                    <div class="code-block bg-purple-700 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="squash"><div class="block-tab bg-purple-800 hidden"></div><div class="p-2 font-bold text-xs">Impact Squash</div><div class="block-notch"></div></div>
+                    <div class="code-block bg-purple-800 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="jumpArc"><div class="block-tab bg-purple-900 hidden"></div><div class="p-2 font-bold text-xs">Arc Jump</div><div class="block-notch"></div></div>
+                </div>
+                <div>
+                    <h3 class="text-[9px] font-bold text-slate-600 mb-2 border-b border-slate-800 pb-1 uppercase">Exaggeration & Appeal</h3>
+                    <div class="code-block bg-rose-700 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="shock"><div class="block-tab bg-rose-800 hidden"></div><div class="p-2 font-bold text-xs">Exaggerated Shock</div><div class="block-notch"></div></div>
+                    <div class="code-block bg-rose-800 text-white rounded-lg shadow mb-1.5" draggable="true" data-type="cutePose"><div class="block-tab bg-rose-900 hidden"></div><div class="p-2 font-bold text-xs">Cute Pose (Appeal)</div><div class="block-notch"></div></div>
+                </div>
+            </div>
+        </div>
+        <!-- Workspace -->
+        <div class="flex-1 flex flex-col relative bg-[#080b12]">
+            <div class="p-2 bg-[#0d1120] border-b border-slate-800 flex justify-between z-10 shrink-0">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Your Script</span>
+                <button onclick="studioClearScript()" class="text-xs text-red-400 font-bold hover:underline">Clear</button>
+            </div>
+            <div id="studio-workspace" class="flex-1 p-5 overflow-y-auto relative flex flex-col gap-0 items-start">
+                <div class="bg-amber-500 text-amber-950 rounded-t-lg shadow z-20 border-b-2 border-amber-600 w-48">
+                    <div class="p-2 font-bold text-xs flex items-center gap-2">▶ When Play Clicked</div>
+                    <div class="block-notch bg-amber-600"></div>
+                </div>
+                <div id="studio-drop-indicator" class="w-48 h-8 border-2 border-dashed border-slate-600 rounded bg-slate-800/50 hidden mt-1"></div>
+            </div>
+        </div>
+        <!-- Stage -->
+        <div class="w-96 bg-[#0d1120] border-l border-slate-800 flex flex-col z-10 shrink-0">
+            <div class="p-2 bg-[#080b12] text-slate-400 text-xs font-bold uppercase tracking-widest text-center border-b border-slate-800">Live Stage</div>
+            <div class="flex-1 relative overflow-hidden" style="background: linear-gradient(180deg, #1e3a5f 0%, #2d5986 60%, #1a3a20 60%, #2d5a35 100%);">
+                <div id="studio-actor" class="absolute left-12 bottom-[30%] w-14 h-14 bg-indigo-500 rounded-2xl shadow-lg flex justify-center items-center">
+                    <div class="absolute -top-5 w-1 h-5 bg-slate-400 origin-bottom" id="studio-antenna"><div class="absolute -top-1.5 -left-1 w-3 h-3 bg-yellow-400 rounded-full"></div></div>
+                    <div class="flex gap-1.5 absolute top-2.5" id="studio-eyes">
+                        <div class="w-3 h-3 bg-white rounded-full relative"><div class="w-1.5 h-1.5 bg-slate-900 rounded-full absolute top-0.5 right-0.5"></div></div>
+                        <div class="w-3 h-3 bg-white rounded-full relative"><div class="w-1.5 h-1.5 bg-slate-900 rounded-full absolute top-0.5 right-0.5"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ════════════════════════════════════════════
+// DATA: 12 PRINCIPLES
+// ════════════════════════════════════════════
+const principles = [
+    {
+        id: 1, title: "Squash & Stretch", emoji: "🫧",
+        tagline: "Volume is constant — only shape changes with force.",
+        slm: {
+            definition: "Squash & Stretch is the most fundamental principle. It gives the illusion of weight, mass, and flexibility to an animated object. When a ball hits the floor, it squashes outward; when it launches upward, it stretches vertically.",
+            keyConcepts: ["Volume preservation — squash wide = stretch tall, maintaining total mass.", "High-velocity = more stretch; impact = more squash.", "Rigid objects (bowling ball) squash very little. Soft objects (rubber ball) squash a lot.", "The technique is governed by the physics equation: volume ≈ width × height = constant."],
+            realWorld: "A rubber ball dropped from height deforms on impact. A balloon animal stretches as air pressure changes. Facial muscles squash and stretch during expressions.",
+            algorithmNote: "Implemented via Euler integration: v = v₀ + at (gravity acceleration). Squash factor = 1 + |v| × 0.05. Stretch factor = 1 / squash (volume preservation)."
+        },
+        quiz: [
+            { q: "What happens to an object's VOLUME during squash and stretch?", opts: ["It increases", "It decreases", "It stays constant", "It doubles"], ans: 2 },
+            { q: "A very stiff, heavy object like a bowling ball would show:", opts: ["Extreme squash and stretch", "Minimal squash and stretch", "No movement at all", "Only stretch, never squash"], ans: 1 },
+            { q: "In the algorithm, what formula governs the squash factor?", opts: ["squash = v × 0.5", "squash = 1 + |v| × 0.05", "squash = gravity / time", "squash = mass × velocity"], ans: 1 }
+        ],
+        html: `<div class="absolute bottom-8 w-full h-2 border-t-2 border-dashed border-red-500 z-0 opacity-50"></div>
+               <div class="absolute bottom-2 right-8 text-xs font-bold text-red-400 opacity-60">Target Height</div>
+               <div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l1-actor" class="absolute w-16 h-16 bg-indigo-500 rounded-full shadow-lg z-10 flex items-center justify-center text-white font-bold text-xl" style="bottom:32px;left:50%;margin-left:-32px;">🤚</div>`,
+        logic: class {
+            constructor() {
+                this.el = document.getElementById('l1-actor');
+                this.y = 32; this.vel = 0; this.dragging = false; this.squash = 1; this.stretch = 1; this.startY = 0; this.floor = 32;
+                setStatus("Drag ball up high, then release!", "warn");
+            }
+            onDown(e) { if(e.target === this.el) { this.dragging = true; this.vel = 0; } }
+            onMove(e) { if(this.dragging) { const rect = labArea.getBoundingClientRect(); this.y = Math.max(32, rect.bottom - e.clientY - 30); } }
+            onUp(e) { if(this.dragging) { this.dragging = false; this.startY = this.y; } }
+            update() {
+                if(!this.dragging) {
+                    if(this.y > this.floor) { this.vel -= 1.5; this.y += this.vel; this.stretch = 1 + Math.abs(this.vel)*0.02; this.squash = 1/this.stretch; }
+                    if(this.y <= this.floor) {
+                        if(this.vel < -5) { this.squash = 1 + Math.abs(this.vel)*0.05; this.stretch = 1/this.squash; this.vel = -this.vel * 0.4;
+                            if(this.startY > 200) triggerWin(); else setStatus("Drop from higher!", "warn");
+                        } else { this.squash = 1; this.stretch = 1; this.vel = 0; }
+                        this.y = this.floor;
+                    }
+                } else { this.squash = 1; this.stretch = 1; }
+                this.squash += (1-this.squash)*0.2; this.stretch += (1-this.stretch)*0.2;
+                this.el.style.bottom = `${this.y}px`;
+                this.el.style.transform = `scale(${this.stretch},${this.squash})`;
+                this.el.style.transformOrigin = `bottom center`;
+            }
+        }
+    },
+    {
+        id: 2, title: "Anticipation", emoji: "⚡",
+        tagline: "Every major action is prepared by a smaller counter-action.",
+        slm: {
+            definition: "Anticipation prepares the audience for an action about to happen. Before a character jumps, they crouch. Before throwing a punch, they wind back. This telegraphs intent and makes motion feel natural and readable.",
+            keyConcepts: ["Anticipation moves OPPOSITE to the main action.", "Longer wind-up = bigger payoff motion expected by viewer.", "Missing anticipation makes actions feel sudden and robotic.", "Used in UI design too — button presses, transitions."],
+            realWorld: "A sprinter crouches before launching. A baseball pitcher winds their arm back. A cat wiggles before pouncing.",
+            algorithmNote: "Charge builds linearly over time (charge += 1.5 per frame). Launch velocity is proportional to charge level. The sweet spot (60–90% charge) yields maximum height, teaching timing precision."
+        },
+        quiz: [
+            { q: "Anticipation prepares the viewer by moving:", opts: ["In the same direction as the main action", "In the opposite direction first", "Randomly", "Very quickly with no warning"], ans: 1 },
+            { q: "In the game, what is the 'sweet spot' for maximum jump height?", opts: ["0–30% charge", "30–60% charge", "60–90% charge", "100% charge"], ans: 2 },
+            { q: "Which real-world example best demonstrates anticipation?", opts: ["A rock falling", "A clock ticking", "A pitcher winding up before throwing", "Water flowing downhill"], ans: 2 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l2-actor" class="absolute w-16 h-16 bg-emerald-500 rounded-lg shadow-lg" style="bottom:32px;left:50%;margin-left:-32px;transform-origin:bottom right;"></div>
+               <div class="absolute bottom-20 flex flex-col items-center w-full gap-3">
+                   <div class="w-64 h-5 bg-slate-800 rounded-full border border-slate-600 relative overflow-hidden">
+                       <div class="absolute top-0 bottom-0 left-[60%] right-[10%] bg-green-500/20 border-x border-green-500"></div>
+                       <div id="l2-charge-bar" class="h-full w-0 bg-emerald-500 transition-none rounded-full"></div>
+                   </div>
+                   <div class="text-xs text-slate-400 font-mono">Sweet spot: <span class="text-green-400">60%–90%</span></div>
+                   <button id="l2-btn" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white px-6 py-2 rounded-full font-bold active:bg-slate-500 shadow touch-none text-sm">HOLD TO WIND UP</button>
+               </div>`,
+        logic: class {
+            constructor() {
+                this.btn = document.getElementById('l2-btn'); this.actor = document.getElementById('l2-actor'); this.bar = document.getElementById('l2-charge-bar');
+                this.charge = 0; this.charging = false; this.jumping = false; this.y = 32; this.vel = 0;
+                this.btn.addEventListener('pointerdown', () => { if(!this.jumping) { this.charging = true; this.charge = 0; setStatus("Winding up...", "warn"); }});
+                this.btn.addEventListener('pointerup', () => this.release());
+                this.btn.addEventListener('pointerleave', () => { if(this.charging) this.release(); });
+            }
+            release() {
+                if(!this.charging) return;
+                this.charging = false; this.jumping = true;
+                if(this.charge >= 60 && this.charge <= 90) { this.vel = 25; triggerWin(); }
+                else { this.vel = 10; setStatus("Missed the sweet spot — try again!", "warn"); }
+                this.charge = 0; this.bar.style.width = '0%';
+            }
+            update() {
+                if(this.charging) {
+                    this.charge = Math.min(100, this.charge + 1.5);
+                    this.bar.style.width = `${this.charge}%`;
+                    let squash = 1-(this.charge/200); let rot = -(this.charge/4);
+                    this.actor.style.transform = `scale(1,${squash}) rotate(${rot}deg)`;
+                } else if(this.jumping) {
+                    this.y += this.vel; this.vel -= 1;
+                    if(this.y <= 32) { this.y = 32; this.jumping = false; }
+                    this.actor.style.bottom = `${this.y}px`;
+                    this.actor.style.transform = `scale(${1+this.vel*0.02},${1-this.vel*0.02}) rotate(0deg)`;
+                }
+            }
+        }
+    },
+    {
+        id: 3, title: "Staging", emoji: "🎭",
+        tagline: "Present every idea with absolute clarity — one read at a time.",
+        slm: {
+            definition: "Staging is the presentation of an idea so it is unmistakably clear. In animation (and theater), the audience must instantly understand what is happening and where to look. Poor staging means the viewer misses key story moments.",
+            keyConcepts: ["Only one idea at a time — don't crowd the scene.", "Use contrast: light vs dark, movement vs stillness.", "Profile views communicate action best (run, jump, throw).", "Background must NOT compete with the character."],
+            realWorld: "Theater spotlights isolate performers. Film directors use depth-of-field blur. Road signs use simple isolated icons.",
+            algorithmNote: "The spotlight uses a CSS radial-gradient that creates a transparent circle centered on cursor position, surrounded by dark overlay. Distance formula: dist = √((tx-sx)² + (ty-sy)²) checks if the star is within the lit radius."
+        },
+        quiz: [
+            { q: "Staging is primarily about:", opts: ["Making characters move fast", "Ensuring the viewer always knows what to look at", "Adding more characters to the scene", "Using bright colors everywhere"], ans: 1 },
+            { q: "Which view best communicates a character running?", opts: ["Top-down view", "Three-quarter view", "Profile (side) view", "Front-facing view"], ans: 2 },
+            { q: "In the lab game, what are you tracking with the spotlight?", opts: ["A bouncing ball", "A moving star character", "A falling object", "A rotating shape"], ans: 1 }
+        ],
+        html: `<div id="l3-target" class="absolute w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center text-xl shadow-[0_0_20px_rgba(250,204,21,0.5)]">⭐</div>
+               <div id="l3-spotlight" class="absolute inset-0 z-20"></div>
+               <div class="absolute top-4 w-full flex justify-center z-30">
+                   <div class="w-48 h-3 bg-slate-800 rounded-full border border-slate-700 overflow-hidden">
+                       <div id="l3-progress" class="h-full w-0 bg-yellow-400 transition-none rounded-full"></div>
+                   </div>
+               </div>
+               <div class="absolute top-10 text-xs text-slate-500 z-30 font-mono">Move spotlight over the star</div>`,
+        logic: class {
+            constructor() {
+                this.target = document.getElementById('l3-target'); this.spotlight = document.getElementById('l3-spotlight'); this.progBar = document.getElementById('l3-progress');
+                this.tX = 0; this.tY = 0; this.time = 0; this.score = 0; this.sX = labArea.clientWidth/2; this.sY = labArea.clientHeight/2;
+                setStatus("Drag spotlight over the star", "warn");
+            }
+            onMove(e) { const rect = labArea.getBoundingClientRect(); this.sX = e.clientX-rect.left; this.sY = e.clientY-rect.top; }
+            update() {
+                this.time += 0.02;
+                this.tX = (labArea.clientWidth/2)+Math.sin(this.time)*140+Math.cos(this.time*2.5)*40;
+                this.tY = (labArea.clientHeight/2)+Math.cos(this.time*1.3)*90;
+                this.target.style.left = `${this.tX-24}px`; this.target.style.top = `${this.tY-24}px`;
+                this.spotlight.style.background = `radial-gradient(circle at ${this.sX}px ${this.sY}px, transparent 45px, rgba(0,0,0,0.9) 85px, rgba(0,0,0,0.98) 200px)`;
+                let dist = Math.hypot(this.tX-this.sX, this.tY-this.sY);
+                if(dist < 55) { this.score += 0.5; setStatus("Good Staging!", "win"); } else { this.score = Math.max(0, this.score-0.2); setStatus("Lost focus!", "warn"); }
+                this.progBar.style.width = `${Math.min(100,this.score)}%`;
+                if(this.score >= 100) triggerWin();
+            }
+        }
+    },
+    {
+        id: 4, title: "Pose to Pose", emoji: "🖼️",
+        tagline: "Plan key positions first; fill the in-betweens later.",
+        slm: {
+            definition: "Pose to Pose animation is a planned approach where animators first draw or set key poses, then fill in the frames between them. This is the opposite of Straight Ahead animation. It gives animators full control over timing and composition.",
+            keyConcepts: ["Key poses = most important moments (start, apex, end).", "In-betweens are calculated from the key positions.", "Allows easier revision — change a key without redoing everything.", "Used in all modern 3D animation software (Blender, Maya, etc)."],
+            realWorld: "Storyboards in film, keyframe animation in Adobe Animate, rigging systems in Unreal Engine.",
+            algorithmNote: "The ghost character follows a quadratic interpolation between start→mid→end key positions. Moving the middle keyframe changes timing: early mid = fast up/slow down; late mid = slow up/fast down."
+        },
+        quiz: [
+            { q: "In Pose to Pose animation, what are 'in-betweens'?", opts: ["The most dramatic poses", "Frames calculated between key poses", "Background elements", "Sound effects timing"], ans: 1 },
+            { q: "Which software feature directly uses Pose to Pose principles?", opts: ["Texture mapping", "Keyframe animation", "Particle systems", "Lighting rigs"], ans: 1 },
+            { q: "In the lab, what happens when you move the middle keyframe early?", opts: ["The character moves slower upward", "The character moves faster upward then slower downward", "Nothing changes", "The character disappears"], ans: 1 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l4-ghost" class="absolute w-12 h-12 border-4 border-dashed border-purple-400 rounded-lg bg-purple-900/30" style="bottom:32px;left:20%;"></div>
+               <div class="absolute bottom-14 w-full px-16 flex items-center justify-between">
+                   <div class="w-full h-1.5 bg-slate-700 rounded relative">
+                       <div class="absolute -top-3 left-0 w-8 h-8 bg-slate-600 rounded l4-keyframe shadow flex items-center justify-center text-white text-[9px] font-mono">S</div>
+                       <div class="absolute -top-3 right-0 w-8 h-8 bg-slate-600 rounded l4-keyframe shadow flex items-center justify-center text-white text-[9px] font-mono">E</div>
+                       <div id="l4-mid-key" class="absolute -top-4 left-[20%] w-10 h-10 bg-purple-600 rounded l4-keyframe shadow-lg flex items-center justify-center text-white text-[9px] font-mono cursor-grab active:cursor-grabbing border-2 border-purple-400">Mid</div>
+                   </div>
+               </div>
+               <div class="absolute top-4 text-xs text-slate-500 font-mono">Drag the purple Mid keyframe to 50%</div>`,
+        logic: class {
+            constructor() {
+                this.ghost = document.getElementById('l4-ghost'); this.midKey = document.getElementById('l4-mid-key');
+                this.time = 0; this.midPos = 20; this.dragging = false;
+                setStatus("Drag purple keyframe to center", "warn");
+            }
+            onDown(e) { if(e.target === this.midKey) this.dragging = true; }
+            onMove(e) {
+                if(this.dragging) {
+                    const rect = this.midKey.parentElement.getBoundingClientRect();
+                    let pct = ((e.clientX-rect.left)/rect.width)*100;
+                    this.midPos = Math.max(10, Math.min(90, pct));
+                    this.midKey.style.left = `calc(${this.midPos}% - 20px)`;
+                    if(Math.abs(this.midPos-50) < 5) { this.midPos = 50; this.midKey.style.left = `calc(50% - 20px)`; setStatus("Perfect Pose Timing!", "win"); }
+                    else setStatus("Adjust timing...", "warn");
+                }
+            }
+            onUp() { this.dragging = false; if(this.midPos === 50) triggerWin(); }
+            update() {
+                this.time = (this.time+0.01) % 1;
+                let x = 20+(this.time*60);
+                let y = 32;
+                if(this.time < (this.midPos/100)) { let t = this.time/(this.midPos/100); y = 32+t*150; }
+                else { let t = (this.time-(this.midPos/100))/(1-(this.midPos/100)); y = 182-t*150; }
+                this.ghost.style.left = `${x}%`; this.ghost.style.bottom = `${y}px`;
+            }
+        }
+    },
+    {
+        id: 5, title: "Follow Through", emoji: "🌊",
+        tagline: "Not all parts stop at the same time — trailing parts lag behind.",
+        slm: {
+            definition: "Follow Through means that when a character stops, not all parts of their body stop at the same time. Loose parts like hair, clothing, and antennas continue moving past the stopping point, then settle back. This overlapping action adds organic realism.",
+            keyConcepts: ["Secondary elements (hair, tail, clothing) react to the main body's movement.", "Spring physics: F = -k(x - rest) models the delay.", "Heavier trailing parts have more lag; lighter ones snap back faster.", "Creates a sense of weight and physical believability."],
+            realWorld: "A dog's ears flap when it runs and stop after its head does. A ponytail swings after its owner stops walking. A flag continues waving after the wind stops.",
+            algorithmNote: "Spring simulation: angleVel += (targetAngle - angle) × spring; angleVel *= friction; angle += angleVel. The antenna angle lags behind body velocity, creating natural follow-through."
+        },
+        quiz: [
+            { q: "Follow Through refers to:", opts: ["Characters moving very fast", "Loose parts continuing past the stopping point", "Objects falling due to gravity", "Characters anticipating an action"], ans: 1 },
+            { q: "Which equation models the antenna's spring behavior?", opts: ["v = d/t", "F = ma", "angleVel += (target - angle) × spring", "y = mx + b"], ans: 2 },
+            { q: "A heavier trailing element (like a thick tail) would show:", opts: ["Less lag and faster snapback", "More lag and slower snapback", "No movement at all", "The same as a light element"], ans: 1 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l5-base" class="absolute w-20 h-14 bg-blue-700 rounded-lg shadow-lg cursor-grab active:cursor-grabbing flex justify-center" style="bottom:32px;left:50%;margin-left:-40px;">
+                   <div id="l5-antenna" class="w-1.5 h-20 bg-slate-400 absolute bottom-14 origin-bottom rounded-t-full flex justify-center">
+                       <div class="w-5 h-5 bg-yellow-400 rounded-full absolute -top-2.5 shadow"></div>
+                   </div>
+               </div>
+               <div class="absolute top-4 text-xs text-slate-500 font-mono">Drag the block quickly left and right</div>`,
+        logic: class {
+            constructor() {
+                this.base = document.getElementById('l5-base'); this.antenna = document.getElementById('l5-antenna');
+                this.x = labArea.clientWidth/2; this.lastX = this.x; this.dragging = false;
+                this.angle = 0; this.angleVel = 0;
+                setStatus("Drag block fast to see follow-through", "warn");
+            }
+            onDown(e) { if(e.target === this.base || this.base.contains(e.target)) this.dragging = true; }
+            onMove(e) { if(this.dragging) { const rect = labArea.getBoundingClientRect(); this.x = Math.max(40, Math.min(rect.width-40, e.clientX-rect.left)); } }
+            onUp() { this.dragging = false; }
+            update() {
+                let dx = this.x-this.lastX; this.lastX = this.x;
+                if(!this.dragging) this.x += (labArea.clientWidth/2-this.x)*0.1;
+                let targetAngle = dx*2.5;
+                let spring = 0.15; let friction = 0.85;
+                this.angleVel += (targetAngle-this.angle)*spring;
+                this.angleVel *= friction;
+                this.angle += this.angleVel;
+                this.base.style.left = `${this.x}px`;
+                this.antenna.style.transform = `rotate(${this.angle}deg)`;
+                if(Math.abs(this.angle) > 60) triggerWin();
+            }
+        }
+    },
+    {
+        id: 6, title: "Slow In & Slow Out", emoji: "📈",
+        tagline: "Natural motion eases into and out of its extremes.",
+        slm: {
+            definition: "Slow In and Slow Out (also called Ease In/Ease Out) means that motion starts slowly, accelerates in the middle, then decelerates at the end. Mechanical linear motion looks robotic; natural movement clusters frames at start and end positions.",
+            keyConcepts: ["More frames near start/end = slower apparent motion there.", "Fewer frames in the middle = faster motion through middle.", "Cubic Bezier curve: cubic-bezier(x1, y1, x2, y2) models this in CSS.", "Ease In = slow start; Ease Out = slow end; Ease In/Out = both."],
+            realWorld: "A car accelerating from a stop. A pendulum slowing at its apex. A door swinging open and closed.",
+            algorithmNote: "Smoothstep interpolation: t² × (3 - 2t) generates easing. The blend formula: finalT = t + (easeT - t) × easeAmount lets us interpolate between linear and eased motion continuously."
+        },
+        quiz: [
+            { q: "What does 'clustering frames at the extremes' create?", opts: ["Faster motion at start and end", "Slower motion at start and end", "No visible change", "Backward motion"], ans: 1 },
+            { q: "The Slow In & Slow Out principle is modeled using:", opts: ["Linear interpolation", "Euler integration", "Cubic Bezier / Smoothstep curves", "Boolean logic"], ans: 2 },
+            { q: "Linear motion in animation appears:", opts: ["Natural and organic", "Robotic and mechanical", "Faster than eased motion", "Identical to eased motion"], ans: 1 }
+        ],
+        html: `<div class="absolute w-[80%] h-1 bg-slate-700 top-1/3 left-[10%] rounded"></div>
+               <div id="l6-ghosts"></div>
+               <div id="l6-actor" class="absolute w-8 h-8 bg-indigo-500 rounded-full top-1/3 mt-[-14px] left-[10%] shadow-md"></div>
+               <div class="absolute bottom-10 w-[60%] left-[20%] bg-[#111827] p-3 rounded-xl border border-slate-700">
+                   <div class="flex justify-between text-xs font-bold text-slate-500 mb-2 uppercase"><span>Linear (Robot)</span><span>Ease In/Out (Natural)</span></div>
+                   <input type="range" id="l6-slider" class="w-full cursor-pointer" min="0" max="100" value="0">
+               </div>`,
+        logic: class {
+            constructor() {
+                this.slider = document.getElementById('l6-slider'); this.ghostsContainer = document.getElementById('l6-ghosts'); this.actor = document.getElementById('l6-actor');
+                this.dots = 12; this.time = 0;
+                for(let i=0; i<=this.dots; i++) {
+                    let g = document.createElement('div'); g.className = "absolute w-3 h-3 rounded-full bg-slate-600 top-1/3 mt-[-5px]";
+                    this.ghostsContainer.appendChild(g);
+                }
+                this.slider.addEventListener('input', () => { if(this.slider.value > 85) triggerWin(); });
+                setStatus("Drag slider all the way to the right", "warn");
+            }
+            update() {
+                let easeAmt = this.slider.value/100;
+                let ghostEls = this.ghostsContainer.children;
+                for(let i=0; i<=this.dots; i++) {
+                    let t = i/this.dots; let easeT = t*t*(3-2*t);
+                    let finalT = t+(easeT-t)*easeAmt;
+                    ghostEls[i].style.left = `calc(10% + ${finalT*80}%)`;
+                }
+                this.time = (this.time+0.015) % 1;
+                let pingPong = Math.abs((this.time*2)-1);
+                let t = pingPong; let easeT = t*t*(3-2*t);
+                let finalT = t+(easeT-t)*easeAmt;
+                this.actor.style.left = `calc(10% + ${finalT*80}%)`;
+            }
+        }
+    },
+    {
+        id: 7, title: "Arcs", emoji: "🌙",
+        tagline: "All living movement follows curved, arc-shaped paths.",
+        slm: {
+            definition: "Almost all living things move in arcs rather than straight lines. A hand raised to wave, a ball thrown through the air, a character's head turning — all follow curved trajectories. Straight-line motion looks mechanical and unnatural.",
+            keyConcepts: ["Quadratic Bezier curves define arc paths: B(t) = (1-t)²P0 + 2(1-t)tP1 + t²P2.", "The control point (P1) determines the arc's height and shape.", "Mechanical objects (robots, vehicles) can use straighter paths.", "Arcs appear in all joint-based movement — elbows, knees, shoulders."],
+            realWorld: "A basketball's trajectory. The path of a waving hand. A pendulum's swing. Jumping over an obstacle.",
+            algorithmNote: "Quadratic Bezier interpolation: ax = (1-t)²·startX + 2(1-t)t·hx + t²·endX. Moving control point above the wall path creates an arc that clears the obstacle."
+        },
+        quiz: [
+            { q: "Most natural movement follows:", opts: ["Straight lines", "Curved arc paths", "Zigzag patterns", "Random directions"], ans: 1 },
+            { q: "In the Quadratic Bezier formula B(t), what does P1 represent?", opts: ["The start point", "The end point", "The control point that shapes the arc", "The speed multiplier"], ans: 2 },
+            { q: "Mechanical robots are often animated with straight paths because:", opts: ["It is faster to calculate", "It conveys rigidity and non-organic movement", "Arcs are impossible for robots", "Straight paths look better"], ans: 1 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div class="absolute bottom-8 w-3 h-28 bg-slate-600 left-1/2 ml-[-6px] rounded-t-sm border border-slate-500"></div>
+               <svg class="absolute inset-0 w-full h-full pointer-events-none" id="l7-svg">
+                   <path id="l7-path" d="" fill="none" stroke="#4f46e5" stroke-width="3" stroke-dasharray="8 8"/>
+                   <line id="l7-l1" stroke="#334155" stroke-width="1.5"/>
+                   <line id="l7-l2" stroke="#334155" stroke-width="1.5"/>
+               </svg>
+               <div id="l7-handle" class="absolute w-8 h-8 bg-purple-600 rounded-full shadow border-2 border-purple-400 cursor-grab active:cursor-grabbing z-20" style="left:50%;top:70%;margin-left:-16px;margin-top:-16px;"></div>
+               <div id="l7-actor" class="absolute w-12 h-12 bg-indigo-500 rounded-full shadow z-10" style="margin-left:-24px;margin-top:-24px;"></div>
+               <div class="absolute top-4 text-xs text-slate-500 font-mono">Drag purple handle upward to arc over the wall</div>`,
+        logic: class {
+            constructor() {
+                this.handle = document.getElementById('l7-handle'); this.actor = document.getElementById('l7-actor');
+                this.path = document.getElementById('l7-path'); this.l1 = document.getElementById('l7-l1'); this.l2 = document.getElementById('l7-l2');
+                this.hx = labArea.clientWidth/2; this.hy = labArea.clientHeight*0.7; this.dragging = false; this.time = 0;
+                this.startX = labArea.clientWidth*0.15; this.startY = labArea.clientHeight-32;
+                this.endX = labArea.clientWidth*0.85; this.endY = labArea.clientHeight-32;
+                setStatus("Drag purple dot up to create an arc", "warn");
+            }
+            onDown(e) { if(e.target === this.handle) this.dragging = true; }
+            onMove(e) { if(this.dragging) { const rect = labArea.getBoundingClientRect(); this.hy = e.clientY-rect.top; } }
+            onUp() { this.dragging = false; }
+            update() {
+                this.handle.style.top = `${this.hy}px`;
+                this.path.setAttribute('d', `M ${this.startX} ${this.startY} Q ${this.hx} ${this.hy} ${this.endX} ${this.endY}`);
+                this.l1.setAttribute('x1',this.startX); this.l1.setAttribute('y1',this.startY); this.l1.setAttribute('x2',this.hx); this.l1.setAttribute('y2',this.hy);
+                this.l2.setAttribute('x1',this.hx); this.l2.setAttribute('y1',this.hy); this.l2.setAttribute('x2',this.endX); this.l2.setAttribute('y2',this.endY);
+                this.time = (this.time+0.015) % 1;
+                let t = this.time; let invT = 1-t;
+                let ax = invT*invT*this.startX + 2*invT*t*this.hx + t*t*this.endX;
+                let ay = invT*invT*this.startY + 2*invT*t*this.hy + t*t*this.endY;
+                this.actor.style.left = `${ax}px`; this.actor.style.top = `${ay}px`;
+                if(this.hy < labArea.clientHeight*0.3) triggerWin();
+            }
+        }
+    },
+    {
+        id: 8, title: "Secondary Action", emoji: "✋",
+        tagline: "Supporting actions reinforce and add dimension to the primary action.",
+        slm: {
+            definition: "Secondary Actions are additional movements that support and reinforce the main action. A character walking (primary) may also swing their arms, bob their head, and have their coat flutter (secondary). These add richness and personality without distracting from the core motion.",
+            keyConcepts: ["Secondary actions must support, not steal focus from, the primary action.", "Examples: facial expressions while speaking, hair moving while running.", "Too many competing secondary actions causes visual noise.", "They add the 'illusion of life' — making characters feel real."],
+            realWorld: "A chef cooking: stirring (primary) + humming, tapping foot, checking clock (secondary). An athlete: running (primary) + arms pumping, face straining (secondary).",
+            algorithmNote: "Primary walking motion: translateY using Math.abs(Math.sin(t))×10. Secondary arm swing: rotate using Math.sin(t)×30 on each arm independently, opposite phases."
+        },
+        quiz: [
+            { q: "Secondary actions should:", opts: ["Compete with the primary action", "Support and enhance the primary action", "Replace the primary action", "Happen before the primary action"], ans: 1 },
+            { q: "In the lab, what is the PRIMARY action of the character?", opts: ["Hat bouncing", "Arm swinging", "Walking", "Eye blinking"], ans: 2 },
+            { q: "Too many secondary actions at once creates:", opts: ["Richer animation", "Visual noise and confusion", "Better storytelling", "Slower motion"], ans: 1 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l8-actor" class="absolute bottom-8 left-1/2 ml-[-28px] w-14 h-18 bg-blue-700 rounded-t-3xl rounded-b-lg flex flex-col items-center" style="height:72px;">
+                   <div class="flex gap-1.5 mt-3" id="l8-eyes"><div class="w-4 h-4 bg-white rounded-full"><div class="w-2 h-2 bg-black rounded-full mt-1 ml-1"></div></div><div class="w-4 h-4 bg-white rounded-full"><div class="w-2 h-2 bg-black rounded-full mt-1 ml-1"></div></div></div>
+                   <div id="l8-arms" class="absolute top-9 -left-4 -right-4 h-4 flex justify-between px-1 opacity-0 transition-opacity"><div class="w-3.5 h-11 bg-blue-800 rounded-full origin-top transform rotate-12"></div><div class="w-3.5 h-11 bg-blue-800 rounded-full origin-top transform -rotate-12"></div></div>
+                   <div id="l8-hat" class="absolute -top-6 w-14 h-7 bg-slate-800 rounded-t-lg border-b-4 border-red-500 opacity-0 transition-opacity transform origin-bottom"></div>
+               </div>
+               <div class="absolute top-8 flex gap-4 bg-[#111827] p-3 rounded-xl shadow border border-slate-700">
+                   <label class="flex items-center gap-2 cursor-pointer font-semibold text-sm text-slate-300"><input type="checkbox" id="l8-ck-arms" class="w-4 h-4"> Arm Swing</label>
+                   <label class="flex items-center gap-2 cursor-pointer font-semibold text-sm text-slate-300"><input type="checkbox" id="l8-ck-hat" class="w-4 h-4"> Hat Bounce</label>
+               </div>`,
+        logic: class {
+            constructor() {
+                this.actor = document.getElementById('l8-actor'); this.arms = document.getElementById('l8-arms'); this.hat = document.getElementById('l8-hat');
+                this.ckArms = document.getElementById('l8-ck-arms'); this.ckHat = document.getElementById('l8-ck-hat');
+                this.time = 0;
+                this.ckArms.onchange = () => this.checkWin(); this.ckHat.onchange = () => this.checkWin();
+                setStatus("Enable both secondary actions", "warn");
+            }
+            checkWin() { if(this.ckArms.checked && this.ckHat.checked) triggerWin(); }
+            update() {
+                this.time += 0.1;
+                let walkY = Math.abs(Math.sin(this.time))*10;
+                this.actor.style.transform = `translateY(${-walkY}px) rotate(${Math.sin(this.time)*5}deg)`;
+                if(this.ckArms.checked) {
+                    this.arms.style.opacity = 1;
+                    this.arms.children[0].style.transform = `rotate(${Math.sin(this.time)*30}deg)`;
+                    this.arms.children[1].style.transform = `rotate(${-Math.sin(this.time)*30}deg)`;
+                } else this.arms.style.opacity = 0;
+                if(this.ckHat.checked) {
+                    this.hat.style.opacity = 1;
+                    let bounce = Math.max(0, Math.sin(this.time-1)*15);
+                    this.hat.style.transform = `translateY(${-bounce}px) rotate(${Math.cos(this.time)*10}deg)`;
+                } else this.hat.style.opacity = 0;
+            }
+        }
+    },
+    {
+        id: 9, title: "Timing", emoji: "⏱️",
+        tagline: "The number of frames determines weight, mood, and speed.",
+        slm: {
+            definition: "Timing in animation refers to the number of frames an action takes. Fewer frames = faster, lighter, or more energetic. More frames = slower, heavier, or more deliberate. Timing conveys the physical weight and personality of characters.",
+            keyConcepts: ["Fast timing (few frames) = light objects, comedy, excitement.", "Slow timing (many frames) = heavy objects, drama, sadness.", "A feather and a bowling ball fall at the same rate in vacuum — but animation uses timing to suggest weight.", "Timing also controls emotion: quick blinks = alert; slow blink = tired."],
+            realWorld: "A hummingbird's wing beats (60/sec) vs an eagle's slow flap. An action hero's fast punch vs a tired character's slow movement.",
+            algorithmNote: "The bouncing ball simulation: y = floor + (1 - t²)×bounceHeight, where time progression speed is multiplied by the slider value. Higher speed multiplier = fewer frames per cycle = heavier perceived weight."
+        },
+        quiz: [
+            { q: "More animation frames for an action creates the impression of:", opts: ["Speed and lightness", "Weight and slowness", "Mechanical movement", "No difference"], ans: 1 },
+            { q: "In the Timing lab, moving the slider to the right simulates:", opts: ["A balloon floating slowly", "A bowling ball dropping fast", "A feather drifting", "A robot walking"], ans: 1 },
+            { q: "A character winking quickly vs slowly would convey respectively:", opts: ["Alert vs tired", "Happy vs sad", "Fast vs slow", "Heavy vs light"], ans: 0 }
+        ],
+        html: `<div class="absolute bottom-0 w-full h-8 bg-slate-700 border-t-4 border-slate-600"></div>
+               <div id="l9-actor" class="absolute w-16 h-16 bg-slate-700 rounded-full shadow-lg border-2 border-slate-600" style="bottom:32px;left:50%;margin-left:-32px;">
+                   <div class="w-3 h-3 bg-slate-600 rounded-full absolute top-2 right-4"></div><div class="w-3 h-3 bg-slate-600 rounded-full absolute top-5 right-1.5"></div><div class="w-3 h-3 bg-slate-600 rounded-full absolute top-8 right-4"></div>
+               </div>
+               <div class="absolute bottom-16 w-[60%] left-[20%] bg-[#111827] p-3 rounded-xl border border-slate-700">
+                   <div class="flex justify-between text-xs font-bold text-slate-500 mb-2 uppercase"><span>🎈 Balloon (Slow)</span><span>🎳 Bowling Ball (Fast)</span></div>
+                   <input type="range" id="l9-slider" class="w-full cursor-pointer" min="10" max="100" value="10">
+               </div>`,
+        logic: class {
+            constructor() {
+                this.actor = document.getElementById('l9-actor'); this.slider = document.getElementById('l9-slider');
+                this.time = 0;
+                this.slider.oninput = () => { if(this.slider.value > 90) triggerWin(); };
+                setStatus("Drag slider right to simulate heavy timing", "warn");
+            }
+            update() {
+                let speedMultiplier = this.slider.value/20;
+                this.time += 0.02*speedMultiplier;
+                let pingPong = Math.abs((this.time%2)-1);
+                let bounceHeight = 200-(this.slider.value*1.8);
+                let y = 32+(1-pingPong*pingPong)*bounceHeight;
+                this.actor.style.bottom = `${Math.max(32,y)}px`;
+            }
+        }
+    },
+    {
+        id: 10, title: "Exaggeration", emoji: "🤩",
+        tagline: "Push beyond reality to achieve a more real feel.",
+        slm: {
+            definition: "Exaggeration doesn't mean distorting reality randomly — it means pushing a realistic action further to enhance its essence. If a character is surprised, make their eyes wider than physically possible. If they're tired, make them slump more than a real person would.",
+            keyConcepts: ["Exaggeration amplifies the ESSENCE of an action, not just its mechanics.", "Walt Disney: exaggeration must feel more real, not simply different.", "Works in combination with other principles — exaggerated squash, exaggerated anticipation.", "Must stay true to the character's design and personality."],
+            realWorld: "Cartoon jaw drops hitting the floor. Smoke coming from ears when angry. Eyes popping out of sockets when shocked. All are exaggerations of real emotional responses.",
+            algorithmNote: "The jaw drop uses absolute pixel displacement beyond the face boundary. Eye scale: eyeShrink = max(0.3, 1 - drop/100) — eyes compress as jaw drops, a secondary exaggeration response."
+        },
+        quiz: [
+            { q: "According to Walt Disney, exaggeration should:", opts: ["Make things look impossible", "Feel more real, not simply different", "Be used sparingly — never more than 10%", "Only apply to facial features"], ans: 1 },
+            { q: "In the Exaggeration lab, what happens to the eyes as the jaw drops further?", opts: ["They grow larger", "They compress smaller", "They change color", "They disappear"], ans: 1 },
+            { q: "Exaggeration is most effective when:", opts: ["Applied randomly to any element", "It amplifies the essence of an emotion or action", "Combined only with slow timing", "Used alone without other principles"], ans: 1 }
+        ],
+        html: `<div class="relative w-44 h-52 bg-orange-300 rounded-t-full rounded-b-3xl border-4 border-orange-400 flex flex-col items-center mt-[-30px]">
+                   <div class="flex gap-4 mt-14"><div class="w-8 h-10 bg-white rounded-full border-2 border-orange-400 overflow-hidden"><div id="l10-pupil1" class="w-4 h-4 bg-black rounded-full mt-4 ml-2 transition-transform"></div></div><div class="w-8 h-10 bg-white rounded-full border-2 border-orange-400 overflow-hidden"><div id="l10-pupil2" class="w-4 h-4 bg-black rounded-full mt-4 ml-2 transition-transform"></div></div></div>
+                   <div class="w-7 h-5 bg-orange-400 rounded-full mt-2"></div>
+                   <div id="l10-mouth-bg" class="absolute top-[130px] w-20 bg-red-900 rounded-b-full z-0 transition-all" style="height:18px;"></div>
+                   <div id="l10-jaw" class="absolute top-[130px] w-32 h-14 bg-orange-300 rounded-b-full border-b-4 border-orange-400 z-10 flex justify-center cursor-grab active:cursor-grabbing">
+                       <div class="w-14 h-3.5 bg-white rounded-b-lg mt-1 border border-slate-200"></div>
+                   </div>
+               </div>
+               <div class="absolute top-4 right-4 text-xs text-slate-500 font-mono text-right">Drag jaw past<br>the realism limit</div>`,
+        logic: class {
+            constructor() {
+                this.jaw = document.getElementById('l10-jaw'); this.mouthBg = document.getElementById('l10-mouth-bg');
+                this.p1 = document.getElementById('l10-pupil1'); this.p2 = document.getElementById('l10-pupil2');
+                this.startY = 130; this.y = 130; this.dragging = false;
+                setStatus("Drag the jaw WAY down for exaggeration", "warn");
+            }
+            onDown(e) { if(e.target === this.jaw || this.jaw.contains(e.target)) this.dragging = true; }
+            onMove(e) { if(this.dragging) { const rect = this.jaw.parentElement.getBoundingClientRect(); this.y = Math.max(130, e.clientY-rect.top); } }
+            onUp() { this.dragging = false; }
+            update() {
+                if(!this.dragging && this.y > 130) this.y -= (this.y-130)*0.2;
+                let drop = this.y-130;
+                this.jaw.style.top = `${this.y}px`;
+                this.mouthBg.style.height = `${drop+18}px`;
+                let eyeShrink = Math.max(0.3, 1-(drop/100));
+                this.p1.style.transform = `scale(${eyeShrink})`; this.p2.style.transform = `scale(${eyeShrink})`;
+                if(drop > 100) triggerWin();
+            }
+        }
+    },
+    {
+        id: 11, title: "Solid Drawing", emoji: "🧊",
+        tagline: "Understand 3D form and volume even when working in 2D.",
+        slm: {
+            definition: "Solid Drawing means understanding the three-dimensional nature of objects and their placement in space, even when drawn on a 2D surface. Animators must be aware of weight, depth, anatomy, and balance at all times.",
+            keyConcepts: ["Characters must maintain consistent volume and form across frames.", "Understanding perspective, foreshortening, and overlapping forms.", "3D thinking prevents 'twins' — symmetrical, flat-looking poses.", "CSS perspective and transform-style: preserve-3d enable true 3D in browser."],
+            realWorld: "Sculptors think in 3D even when drawing reference sketches. Game character rigs maintain volume during animation. Architectural blueprints represent 3D space on 2D paper.",
+            algorithmNote: "CSS 3D transforms: rotateX and rotateY on a preserve-3d container with perspective: 800px. Each cube face uses translateZ(50px) — the physical depth unit — to position faces in 3D space."
+        },
+        quiz: [
+            { q: "Solid Drawing emphasizes:", opts: ["Flat 2D design only", "Understanding 3D form and volume even in 2D work", "Using reference photos", "Avoiding complex poses"], ans: 1 },
+            { q: "What CSS property enables true 3D rendering in the browser?", opts: ["z-index", "transform-style: preserve-3d", "opacity", "perspective: flat"], ans: 1 },
+            { q: "A 'twins' pose in animation refers to:", opts: ["Two characters in a scene", "Symmetrical, flat-looking mirrored poses", "A jump and land combination", "Frame duplication"], ans: 1 }
+        ],
+        html: `<div id="l11-cube-container" class="w-full h-full flex items-center justify-center absolute inset-0 z-10">
+                   <div id="l11-cube" class="w-32 h-32 relative">
+                       <div class="cube-face face-front">FRONT</div>
+                       <div class="cube-face face-back">BACK</div>
+                       <div class="cube-face face-right">RIGHT</div>
+                       <div class="cube-face face-left">LEFT</div>
+                       <div class="cube-face face-top">TOP</div>
+                       <div class="cube-face face-bottom">BOTTOM</div>
+                   </div>
+               </div>
+               <div class="absolute top-4 text-xs text-slate-500 font-mono">Drag to reveal all faces of the 3D cube</div>`,
+        logic: class {
+            constructor() {
+                this.cube = document.getElementById('l11-cube');
+                this.rotX = 0; this.rotY = 0; this.dragging = false; this.lastMouse = {x:0,y:0};
+                setStatus("Drag to rotate — see the 3D form", "warn");
+            }
+            onDown(e) { this.dragging = true; this.lastMouse = {x:e.clientX,y:e.clientY}; }
+            onMove(e) {
+                if(this.dragging) {
+                    let dx = e.clientX-this.lastMouse.x; let dy = e.clientY-this.lastMouse.y;
+                    this.rotY += dx*0.5; this.rotX -= dy*0.5;
+                    this.lastMouse = {x:e.clientX,y:e.clientY};
+                    if(Math.abs(this.rotX) > 30 && Math.abs(this.rotY) > 30) triggerWin();
+                }
+            }
+            onUp() { this.dragging = false; }
+            update() { this.cube.style.transform = `rotateX(${this.rotX}deg) rotateY(${this.rotY}deg)`; }
+        }
+    },
+    {
+        id: 12, title: "Appeal", emoji: "✨",
+        tagline: "Every character must have a quality that makes the audience care.",
+        slm: {
+            definition: "Appeal is the quality that makes a character or design interesting, engaging, and likeable. It doesn't mean cute — a villain can have appeal through menace and charisma. Appeal is about clear, magnetic design that the audience connects with immediately.",
+            keyConcepts: ["Large eyes with high eye-to-head ratio increase perceived cuteness (baby schema).", "Clear, readable silhouette — recognizable in pure black.", "Appealing designs avoid symmetry extremes and use interesting proportions.", "Appeal extends to motion — characters with personality have appealing movement."],
+            realWorld: "Mickey Mouse's round shapes. Darth Vader's imposing silhouette. The friendly rounded design of Pixar characters. All use appeal principles to communicate personality instantly.",
+            algorithmNote: "The Kindchenschema (baby schema): Konrad Lorenz identified that large eyes, round heads, and small noses trigger nurturing responses. The slider system models this: eye size × eye spacing creates a measurable 'cuteness score'."
+        },
+        quiz: [
+            { q: "Appeal in animation means:", opts: ["Characters must always be cute", "Every design has a magnetic quality the audience connects with", "Using bright colors", "Having many characters on screen"], ans: 1 },
+            { q: "What is 'Kindchenschema' in the context of appeal?", opts: ["A German animation technique", "Baby features (large eyes, round head) that trigger nurturing responses", "A camera angle", "A lighting technique"], ans: 1 },
+            { q: "In the lab, what combination creates maximum appeal?", opts: ["Small eyes, close together", "Large eyes, wide spacing", "Small eyes, wide spacing", "Large eyes, close together"], ans: 1 }
+        ],
+        html: `<div class="w-36 h-36 bg-pink-400 rounded-full shadow-lg relative flex justify-center mt-[-30px] border-4 border-pink-300">
+                   <div id="l12-eyes-container" class="absolute top-14 flex gap-2 justify-center w-full transition-all">
+                       <div class="l12-eye w-4 h-4 bg-slate-900 rounded-full relative transition-all"><div class="w-1.5 h-1.5 bg-white rounded-full absolute top-0.5 right-0.5"></div></div>
+                       <div class="l12-eye w-4 h-4 bg-slate-900 rounded-full relative transition-all"><div class="w-1.5 h-1.5 bg-white rounded-full absolute top-0.5 right-0.5"></div></div>
+                   </div>
+                   <div class="absolute top-22 w-4 h-1.5 bg-pink-500 rounded-full" style="top:90px;"></div>
+               </div>
+               <div class="absolute bottom-8 w-[60%] flex gap-4 bg-[#111827] p-3 rounded-xl border border-slate-700">
+                   <div class="flex-1"><div class="text-xs font-bold text-slate-500 mb-1">Eye Size</div><input type="range" id="l12-s1" class="w-full" min="1" max="4" step="0.1" value="1"></div>
+                   <div class="flex-1"><div class="text-xs font-bold text-slate-500 mb-1">Eye Spacing</div><input type="range" id="l12-s2" class="w-full" min="2" max="24" value="2"></div>
+               </div>`,
+        logic: class {
+            constructor() {
+                this.s1 = document.getElementById('l12-s1'); this.s2 = document.getElementById('l12-s2');
+                this.container = document.getElementById('l12-eyes-container');
+                this.eyes = document.querySelectorAll('.l12-eye');
+                this.s1.oninput = () => this.check(); this.s2.oninput = () => this.check();
+                setStatus("Adjust sliders to find maximum appeal", "warn");
+            }
+            check() { if(this.s1.value > 2.5 && this.s2.value > 15) triggerWin(); }
+            update() {
+                this.container.style.gap = `${this.s2.value}px`;
+                this.eyes[0].style.transform = `scale(${this.s1.value})`;
+                this.eyes[1].style.transform = `scale(${this.s1.value})`;
+            }
+        }
+    }
+];
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let currentMode = 'lms';
+let currentIdx = 0;
+let masteredSet = new Set();
+let quizAnswers = {};
+let quizSubmitted = false;
+
+const labArea = document.getElementById('lab-interactive-area');
+const statusBadge = document.getElementById('lab-status-badge');
+let activeLabLogic = null;
+let levelComplete = false;
+
+// ════════════════════════════════════════════
+// MODE SWITCHING
+// ════════════════════════════════════════════
+function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tab-lms').classList.toggle('active', mode === 'lms');
+    document.getElementById('tab-studio').classList.toggle('active', mode === 'studio');
+    document.getElementById('mode-lms').classList.toggle('hidden', mode !== 'lms');
+    document.getElementById('mode-studio').classList.toggle('hidden', mode !== 'studio');
+}
+
+// ════════════════════════════════════════════
+// SIDEBAR BUILDING
+// ════════════════════════════════════════════
+function buildSidebar() {
+    const list = document.getElementById('principle-list');
+    list.innerHTML = '';
+    principles.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = `principle-item flex items-center gap-2.5 px-3 py-2.5 cursor-pointer transition ${idx === currentIdx ? 'active' : ''}`;
+        div.onclick = () => loadPrinciple(idx);
+        const mastered = masteredSet.has(idx);
+        div.innerHTML = `
+            <div class="w-6 h-6 rounded shrink-0 flex items-center justify-center text-xs font-mono ${mastered ? 'bg-green-800 text-green-400' : 'bg-slate-800 text-slate-500'}">${mastered ? '✓' : p.id}</div>
+            <span class="text-xs text-slate-300 flex-1 leading-tight">${p.title}</span>
+            <span class="text-sm">${p.emoji}</span>
+        `;
+        list.appendChild(div);
+    });
+}
+
+// ════════════════════════════════════════════
+// ACCORDION TOGGLE
+// ════════════════════════════════════════════
+function toggleAcc(header) {
+    const body = header.nextElementSibling;
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    header.classList.toggle('open', !isOpen);
+}
+
+// ════════════════════════════════════════════
+// LOAD PRINCIPLE
+// ════════════════════════════════════════════
+function loadPrinciple(idx) {
+    currentIdx = idx;
+    const p = principles[idx];
+    levelComplete = false;
+    quizAnswers = {};
+    quizSubmitted = false;
+
+    // Header
+    document.getElementById('pcp-num').textContent = `PRINCIPLE ${p.id}`;
+    document.getElementById('pcp-title').textContent = `${p.emoji} ${p.title}`;
+    document.getElementById('pcp-tagline').textContent = p.tagline;
+    const badge = document.getElementById('pcp-badge');
+    badge.classList.toggle('hidden', !masteredSet.has(idx));
+
+    // Sidebar
+    buildSidebar();
+
+    // SLM Content
+    const slmEl = document.getElementById('slm-content');
+    slmEl.innerHTML = `
+        <div class="bg-[#111827] rounded-xl p-4 border border-slate-700">
+            <h3 class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2">Definition</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">${p.slm.definition}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-[#111827] rounded-xl p-4 border border-slate-700">
+                <h3 class="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-3">Key Concepts</h3>
+                <ul class="space-y-2">
+                    ${p.slm.keyConcepts.map(c => `<li class="flex gap-2 text-xs text-slate-300"><span class="text-purple-500 shrink-0 mt-0.5">▸</span><span>${c}</span></li>`).join('')}
+                </ul>
+            </div>
+            <div class="space-y-3">
+                <div class="bg-[#111827] rounded-xl p-4 border border-slate-700">
+                    <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">Real-World Examples</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">${p.slm.realWorld}</p>
+                </div>
+                <div class="bg-[#111827] rounded-xl p-4 border border-slate-700">
+                    <h3 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Algorithm Note</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed font-mono">${p.slm.algorithmNote}</p>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Lab
+    document.getElementById('lab-win-overlay').classList.add('hidden');
+    document.getElementById('lab-desc').textContent = getLabDesc(p);
+    labArea.innerHTML = p.html;
+    if(activeLabLogic && activeLabLogic.destroy) activeLabLogic.destroy();
+    activeLabLogic = new p.logic();
+
+    // Quiz
+    buildQuiz(p);
+    updateProgress();
+}
+
+function getLabDesc(p) {
+    const descs = [
+        "Drag the blob high into the air and release. Watch how velocity creates squash on impact!",
+        "Hold the button to wind up the jump. Release at the 60–90% green zone for maximum height.",
+        "Move your cursor to keep the spotlight over the moving star character.",
+        "Fix the animation timing. Drag the purple keyframe to the exact center (50%).",
+        "Drag the block left and right quickly. Watch the antenna lag with follow-through!",
+        "Drag the slider to apply easing. Move it all the way right for natural motion.",
+        "Drag the purple control point upward to bend the ball's path into an arc over the wall.",
+        "Enable both secondary actions to give the walking character more personality.",
+        "Drag the slider to the right to simulate the timing of a heavy bowling ball.",
+        "Drag the character's jaw way past normal limits to achieve cartoon exaggeration.",
+        "Click and drag to rotate the shape — discover the 3D volume within a 2D view.",
+        "Adjust eye size and spacing sliders to find the maximum appeal proportions."
+    ];
+    return descs[currentIdx] || "";
+}
+
+// ════════════════════════════════════════════
+// QUIZ BUILDER
+// ════════════════════════════════════════════
+function buildQuiz(p) {
+    const qContainer = document.getElementById('quiz-content');
+    document.getElementById('quiz-submit-btn').classList.remove('hidden');
+    document.getElementById('quiz-result').classList.add('hidden');
+    document.getElementById('quiz-score-badge').textContent = 'NOT TAKEN';
+    document.getElementById('quiz-score-badge').className = 'text-[10px] bg-slate-800 text-slate-500 px-2 py-0.5 rounded font-mono';
+
+    qContainer.innerHTML = p.quiz.map((q, qi) => `
+        <div class="space-y-2">
+            <p class="text-sm font-semibold text-slate-200">${qi+1}. ${q.q}</p>
+            <div class="space-y-1.5">
+                ${q.opts.map((opt, oi) => `
+                    <div class="quiz-opt rounded-lg px-3 py-2 text-sm text-slate-300" onclick="selectQuizOpt(${qi}, ${oi}, this)">
+                        <span class="font-mono text-slate-500 mr-2">${String.fromCharCode(65+oi)}.</span>${opt}
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `).join('<hr class="border-slate-800 my-1">');
+}
+
+function selectQuizOpt(qi, oi, el) {
+    if(quizSubmitted) return;
+    // Deselect siblings
+    el.closest('.space-y-1\\.5').querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('border-indigo-500','bg-indigo-950/50'));
+    el.classList.add('border-indigo-500','bg-indigo-950/50');
+    quizAnswers[qi] = oi;
+}
+
+function submitQuiz() {
+    const p = principles[currentIdx];
+    let correct = 0;
+    quizSubmitted = true;
+
+    p.quiz.forEach((q, qi) => {
+        const opts = document.querySelectorAll(`#quiz-content .space-y-2:nth-child(${qi*2+1}) .quiz-opt`);
+        if(quizAnswers[qi] !== undefined) {
+            opts[quizAnswers[qi]].classList.add(quizAnswers[qi] === q.ans ? 'correct' : 'wrong');
+        }
+        opts[q.ans].classList.add('correct');
+        if(quizAnswers[qi] === q.ans) correct++;
+    });
+
+    const pct = Math.round((correct/p.quiz.length)*100);
+    const badge = document.getElementById('quiz-score-badge');
+    badge.textContent = `${correct}/${p.quiz.length} — ${pct}%`;
+    badge.className = `text-[10px] px-2 py-0.5 rounded font-mono ${pct === 100 ? 'bg-green-900 text-green-400' : pct >= 66 ? 'bg-amber-900 text-amber-400' : 'bg-red-900 text-red-400'}`;
+
+    const result = document.getElementById('quiz-result');
+    result.classList.remove('hidden');
+    result.innerHTML = `<div class="p-3 rounded-xl border text-sm ${pct === 100 ? 'border-green-800 bg-green-950/50 text-green-400' : pct >= 66 ? 'border-amber-800 bg-amber-950/50 text-amber-400' : 'border-red-800 bg-red-950/50 text-red-400'}">
+        ${pct === 100 ? '🎉 Perfect score! You fully understand this principle.' : pct >= 66 ? `👍 Good effort! ${correct}/${p.quiz.length} correct. Review the self-learning module for any gaps.` : `📚 Keep studying! ${correct}/${p.quiz.length} correct. Re-read the module and try again.`}
+    </div>`;
+
+    document.getElementById('quiz-submit-btn').textContent = 'Retake Quiz';
+    document.getElementById('quiz-submit-btn').onclick = () => { quizSubmitted = false; buildQuiz(principles[currentIdx]); };
+}
+
+// ════════════════════════════════════════════
+// PROGRESS
+// ════════════════════════════════════════════
+function updateProgress() {
+    const count = masteredSet.size;
+    const pct = (count/12)*100;
+    document.getElementById('hdr-progress').textContent = count;
+    document.getElementById('hdr-prog-bar').style.width = `${pct}%`;
+    document.getElementById('sidebar-prog').style.width = `${pct}%`;
+    document.getElementById('sidebar-count').textContent = `${count}/12`;
+}
+
+// ════════════════════════════════════════════
+// LAB ENGINE
+// ════════════════════════════════════════════
+function setStatus(text, type) {
+    statusBadge.textContent = text;
+    statusBadge.className = `px-3 py-1 rounded-full text-xs font-bold transition-colors shrink-0 ${
+        type === 'win' ? 'bg-green-900 text-green-400' :
+        type === 'warn' ? 'bg-amber-900 text-amber-400' : 'bg-slate-800 text-slate-400'}`;
+}
+
+function triggerWin() {
+    if(levelComplete) return;
+    levelComplete = true;
+    masteredSet.add(currentIdx);
+    setStatus("Mastered!", "win");
+    document.getElementById('lab-win-overlay').classList.remove('hidden');
+    document.getElementById('pcp-badge').classList.remove('hidden');
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.7 } });
+    buildSidebar();
+    updateProgress();
+}
+
+function nextLabLevel() {
+    if(currentIdx < principles.length-1) loadPrinciple(currentIdx+1);
+    else { switchMode('studio'); }
+}
+
+function prevPrinciple() { if(currentIdx > 0) loadPrinciple(currentIdx-1); }
+function nextPrinciple() { if(currentIdx < principles.length-1) loadPrinciple(currentIdx+1); }
+
+// Pointer events
+window.addEventListener('pointerdown', e => { if(activeLabLogic && activeLabLogic.onDown) activeLabLogic.onDown(e); });
+window.addEventListener('pointermove', e => { if(activeLabLogic && activeLabLogic.onMove) activeLabLogic.onMove(e); });
+window.addEventListener('pointerup', e => { if(activeLabLogic && activeLabLogic.onUp) activeLabLogic.onUp(e); });
+
+function labLoop() {
+    if(currentMode === 'lms' && activeLabLogic && activeLabLogic.update) activeLabLogic.update();
+    requestAnimationFrame(labLoop);
+}
+
+// ════════════════════════════════════════════
+// Sandbox Studio
+// ════════════════════════════════════════════
+const sBlocks = document.querySelectorAll('#studio-palette .code-block');
+const sWorkspace = document.getElementById('studio-workspace');
+const sDropInd = document.getElementById('studio-drop-indicator');
+let dragType = null;
+
+sBlocks.forEach(b => {
+    b.addEventListener('dragstart', () => { dragType = b.dataset.type; b.style.opacity = '0.5'; });
+    b.addEventListener('dragend', () => { dragType = null; b.style.opacity = '1'; sDropInd.classList.add('hidden'); });
+});
+
+sWorkspace.addEventListener('dragover', e => { e.preventDefault(); if(dragType) { sDropInd.classList.remove('hidden'); sWorkspace.appendChild(sDropInd); }});
+sWorkspace.addEventListener('drop', e => {
+    e.preventDefault(); sDropInd.classList.add('hidden');
+    if(dragType) {
+        const orig = document.querySelector(`#studio-palette [data-type="${dragType}"]`);
+        const copy = orig.cloneNode(true);
+        copy.classList.remove('mb-1.5'); copy.classList.add('dropped-block','-mt-2','relative','z-30');
+        copy.querySelector('.block-tab').classList.remove('hidden');
+        copy.onclick = () => { copy.style.transform='scale(0)'; setTimeout(()=>copy.remove(),200); };
+        sWorkspace.insertBefore(copy, sDropInd);
+    }
+});
+
+function studioClearScript() { sWorkspace.querySelectorAll('.dropped-block').forEach(b=>b.remove()); }
+
+const sActor = document.getElementById('studio-actor');
+const sAntenna = document.getElementById('studio-antenna');
+const sEyes = document.getElementById('studio-eyes');
+let sX = 0;
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+function setStudioStyles(dur, ease, tx, ty, rot, sx, sy, antR) {
+    sActor.style.transition = `all ${dur}ms ${ease}`;
+    sAntenna.style.transition = `transform ${dur}ms ${ease}`;
+    sActor.style.transform = `translateX(${tx}px) translateY(${ty}px) scale(${sx},${sy}) rotate(${rot}deg)`;
+    sAntenna.style.transform = `rotate(${antR}deg)`;
+}
+
+function studioReset() {
+    sX = 0; setStudioStyles(0,'linear',0,0,0,1,1,0);
+    sEyes.style.transform = 'scale(1)'; sActor.style.background = '#6366f1';
+}
+
+const sActions = {
+    'moveLinear': async () => { sX+=60; setStudioStyles(600,'linear',sX,0,0,1,1,-15); await sleep(600); setStudioStyles(100,'linear',sX,0,0,1,1,0); },
+    'moveEase': async () => { sX+=60; setStudioStyles(800,'cubic-bezier(0.4,0,0.2,1)',sX,0,0,1,1,-20); await sleep(800); setStudioStyles(200,'ease-out',sX,0,0,1,1,0); },
+    'windUp': async () => { setStudioStyles(400,'ease-in-out',sX-15,10,-10,1.2,0.8,30); await sleep(500); setStudioStyles(200,'ease',sX,0,0,1,1,0); },
+    'wobbleStop': async () => { setStudioStyles(150,'ease',sX,0,10,1,1,40); await sleep(150); setStudioStyles(150,'ease',sX,0,-5,1,1,-30); await sleep(150); setStudioStyles(200,'ease',sX,0,0,1,1,0); },
+    'squash': async () => { setStudioStyles(150,'ease-out',sX,15,0,1.4,0.5,0); await sleep(150); setStudioStyles(300,'cubic-bezier(0.175,0.885,0.32,1.275)',sX,0,0,1,1,0); await sleep(300); },
+    'jumpArc': async () => { sX+=50; setStudioStyles(400,'cubic-bezier(0.25,1,0.5,1)',sX-25,-100,0,0.8,1.2,10); await sleep(400); setStudioStyles(300,'cubic-bezier(0.5,0,0.75,0)',sX,0,0,1,1,-10); await sleep(300); setStudioStyles(100,'ease',sX,0,0,1,1,0); },
+    'shock': async () => { setStudioStyles(100,'ease-out',sX,-40,0,0.5,1.8,0); sActor.style.background='#fef08a'; sEyes.style.transform='scale(0.5)'; await sleep(100); setStudioStyles(500,'cubic-bezier(0.36,0,0.66,-0.56)',sX,0,0,1,1,0); sActor.style.background='#6366f1'; sEyes.style.transform='scale(1)'; await sleep(500); },
+    'cutePose': async () => { setStudioStyles(400,'cubic-bezier(0.175,0.885,0.32,1.275)',sX,-5,10,1,1,20); sEyes.style.transition='transform 0.4s'; sEyes.style.transform='scale(1.5)'; await sleep(1000); setStudioStyles(300,'ease',sX,0,0,1,1,0); sEyes.style.transform='scale(1)'; }
+};
+
+document.getElementById('studio-go-btn').addEventListener('click', async function() {
+    const blocks = sWorkspace.querySelectorAll('.dropped-block');
+    if(!blocks.length) return;
+    this.classList.add('opacity-50','pointer-events-none');
+    for(let b of blocks) {
+        b.classList.add('ring-2','ring-amber-400');
+        const type = b.dataset.type;
+        if(sX > 150 && (type.includes('move') || type.includes('jump'))) { sX=-40; setStudioStyles(0,'linear',sX,0,0,1,1,0); await sleep(50); }
+        if(sActions[type]) await sActions[type]();
+        b.classList.remove('ring-2','ring-amber-400');
+    }
+    this.classList.remove('opacity-50','pointer-events-none');
+});
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+buildSidebar();
+loadPrinciple(0);
+requestAnimationFrame(labLoop);
+</script>
+</body>
+</html>
